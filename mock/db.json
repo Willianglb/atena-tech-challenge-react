@@ -1,0 +1,38 @@
+{
+  "restaurants": [
+    {
+      "id": 1,
+      "name": "La Trattoria",
+      "cuisine": "Italiana",
+      "averageRating": 4.5,
+      "reviews": [
+        {
+          "id": 1,
+          "author": "Willian",
+          "rating": 5,
+          "comment": "Awesome food!!"
+        },
+        {
+          "id": 2,
+          "author": "Maria",
+          "rating": 4,
+          "comment": "Nice one, will delivered back!"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Sushi House",
+      "cuisine": "Japonesa",
+      "averageRating": 4.2,
+      "reviews": [
+        {
+          "id": 1,
+          "author": "Pedro",
+          "rating": 4,
+          "comment": "Very good sushi!"
+        }
+      ]
+    }
+  ]
+}
