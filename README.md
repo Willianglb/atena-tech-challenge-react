@@ -136,3 +136,5 @@ Name: Willianglb
 Email: willian_glbotelho@hotmail.com
 
 GitHub Repository: https://github.com/willianglb/atena-tech-challenge-react
+
+** This readme was written using AI. **
