@@ -1,72 +1,82 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  Button,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
-import StarRating from "../components/StarRating";
-import { postReview } from "../api/api";
+import { View, Text, TextInput, Button, StyleSheet, Alert } from "react-native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { RootStackParamList } from "../navigation";
+import api from "../api/api";
 
-export default function WriteReview({ route, navigation }: any) {
-  const { id: restaurantId } = route.params;
+type Props = NativeStackScreenProps<RootStackParamList, "WriteReview">;
+
+export default function WriteReview({ route, navigation }: Props) {
+  const { restaurantId } = route.params;
   const [author, setAuthor] = useState("");
-  const [rating, setRating] = useState(5);
-  const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [rating, setRating] = useState("");
+  const [comment, setComment] = useState("");
 
-  const submit = async () => {
-    if (!author) return Alert.alert("Preencha seu nome");
-    setLoading(true);
+  const submitReview = async () => {
+    const ratingValue = Number(rating);
+    if (!author || !ratingValue || !comment) {
+      Alert.alert("Please fill all fields");
+      return;
+    }
+
     try {
-      await postReview({ restaurantId, author, rating, text });
-      Alert.alert("Review enviado!");
+      await api.post(`/restaurants/${restaurantId}/reviews`, {
+        author,
+        rating: ratingValue,
+        comment,
+      });
+      Alert.alert("Success", "Review submitted!");
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Erro ao enviar review");
-    } finally {
-      setLoading(false);
+      console.error(err);
+      Alert.alert("Error", "Could not submit review");
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16 }}>
-        <Text style={{ marginBottom: 6 }}>Seu nome</Text>
-        <TextInput
-          value={author}
-          onChangeText={setAuthor}
-          style={{ borderWidth: 1, padding: 8, borderRadius: 6 }}
-        />
+    <View style={styles.container}>
+      <Text style={styles.title}>Write a Review</Text>
 
-        <Text style={{ marginTop: 16, marginBottom: 6 }}>Nota</Text>
-        <StarRating rating={rating} onChange={setRating} />
+      <TextInput
+        style={styles.input}
+        placeholder="Your name"
+        value={author}
+        onChangeText={setAuthor}
+      />
 
-        <Text style={{ marginTop: 16, marginBottom: 6 }}>
-          Comentário (opcional)
-        </Text>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          multiline
-          style={{ borderWidth: 1, padding: 8, height: 120, borderRadius: 6 }}
-        />
+      <TextInput
+        style={styles.input}
+        placeholder="Rating (1-5)"
+        value={rating}
+        onChangeText={setRating}
+        keyboardType="numeric"
+      />
 
-        <View style={{ marginTop: 20 }}>
-          <Button
-            title={loading ? "Enviando..." : "Enviar"}
-            onPress={submit}
-            disabled={loading}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="Your comment"
+        value={comment}
+        onChangeText={setComment}
+        multiline
+      />
+
+      <Button title="Submit" onPress={submitReview} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 16 },
+  title: { fontSize: 20, fontWeight: "bold", marginBottom: 16 },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 12,
+  },
+  multiline: {
+    height: 100,
+    textAlignVertical: "top",
+  },
+});

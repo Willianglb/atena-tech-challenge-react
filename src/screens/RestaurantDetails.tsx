@@ -1,70 +1,96 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, Button } from "react-native";
-import { fetchRestaurant, fetchReviews } from "../api/api";
-import StarRating from "../components/StarRating";
+import {
+  View,
+  Text,
+  FlatList,
+  Button,
+  ActivityIndicator,
+  StyleSheet,
+} from "react-native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { RootStackParamList } from "../navigation";
+import api from "../api/api";
 
-export default function RestaurantDetails({ route, navigation }: any) {
+type Review = {
+  id: number;
+  author: string;
+  rating: number;
+  comment: string;
+};
+
+type Restaurant = {
+  id: number;
+  name: string;
+  cuisine: string;
+  averageRating: number;
+  reviews: Review[];
+};
+
+type Props = NativeStackScreenProps<RootStackParamList, "RestaurantDetails">;
+
+export default function RestaurantDetails({ route, navigation }: Props) {
   const { id } = route.params;
-  const [restaurant, setRestaurant] = useState<any>(null);
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
-    setLoading(true);
+  const fetchDetails = async () => {
     try {
-      const r = await fetchRestaurant(id);
-      const rev = await fetchReviews(id);
-      setRestaurant(r);
-      setReviews(rev);
+      const res = await api.get<Restaurant>(`/restaurants/${id}`);
+      setRestaurant(res.data);
     } catch (err) {
-      console.warn(err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
+    fetchDetails();
   }, []);
 
-  return (
-    <View style={{ flex: 1, padding: 12 }}>
-      {restaurant && (
-        <>
-          <Text style={{ fontSize: 22, fontWeight: "700" }}>
-            {restaurant.name}
-          </Text>
-          <Text>
-            {restaurant.cuisine} • Avg {restaurant.averageRating?.toFixed(1)}
-          </Text>
-          <Button
-            title="Escrever review"
-            onPress={() => navigation.navigate("WriteReview", { id })}
-          />
-        </>
-      )}
+  if (loading) return <ActivityIndicator style={{ flex: 1 }} />;
 
-      <Text style={{ marginTop: 12, fontWeight: "600" }}>Reviews</Text>
+  if (!restaurant) return <Text>Restaurant not found</Text>;
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{restaurant.name}</Text>
+      <Text style={styles.subtitle}>{restaurant.cuisine}</Text>
+      <Text style={styles.rating}>
+        ⭐ {restaurant.averageRating.toFixed(1)}
+      </Text>
+
+      <Button
+        title="Write a Review"
+        onPress={() => navigation.navigate("WriteReview", { restaurantId: id })}
+      />
+
+      <Text style={styles.section}>Reviews:</Text>
       <FlatList
-        data={reviews}
-        keyExtractor={(i) => i.id}
+        data={restaurant.reviews}
+        keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
-          <View
-            style={{
-              paddingVertical: 8,
-              borderBottomWidth: 1,
-              borderColor: "#eee",
-            }}
-          >
-            <Text style={{ fontWeight: "600" }}>{item.author}</Text>
-            <StarRating rating={item.rating} readonly />
-            {item.text ? <Text>{item.text}</Text> : null}
-            <Text style={{ fontSize: 12, color: "#666" }}>
-              {new Date(item.createdAt).toLocaleString()}
-            </Text>
+          <View style={styles.review}>
+            <Text style={styles.reviewAuthor}>{item.author}</Text>
+            <Text>⭐ {item.rating}</Text>
+            <Text>{item.comment}</Text>
           </View>
         )}
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 16 },
+  title: { fontSize: 22, fontWeight: "bold" },
+  subtitle: { fontSize: 18, marginVertical: 4 },
+  rating: { fontSize: 16, marginBottom: 10 },
+  section: { fontSize: 18, fontWeight: "600", marginVertical: 10 },
+  review: {
+    padding: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  reviewAuthor: { fontWeight: "bold" },
+});
